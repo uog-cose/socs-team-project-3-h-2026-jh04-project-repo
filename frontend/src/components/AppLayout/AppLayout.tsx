@@ -16,6 +16,7 @@ import { useState } from 'react'
 import { USE_MOCKS } from '../../api/config'
 import { useCatalog } from '../../api/queries'
 import { sections } from '../../app/sections'
+import { useParameterSync } from '../../features/parameters/useParameterSync'
 import { LogPanel } from '../LogPanel/LogPanel'
 import { Logo } from '../Logo/Logo'
 import classes from './AppLayout.module.css'
@@ -62,6 +63,7 @@ function ColorSchemeToggle() {
 }
 
 export function AppLayout() {
+  useParameterSync()
   const [navOpened, nav] = useDisclosure(false)
   const [logOpened, log] = useDisclosure(false)
   const [activeId, setActiveId] = useState(sections[0].id)

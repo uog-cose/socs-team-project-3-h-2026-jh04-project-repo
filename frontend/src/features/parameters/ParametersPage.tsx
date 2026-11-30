@@ -1,18 +1,17 @@
-import { Stack } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 
-import { SectionPlaceholder } from '../../components/SectionPlaceholder/SectionPlaceholder'
 import { ParameterCsv } from './ParameterCsv'
+import { ParameterTable } from './ParameterTable'
 
 export function ParametersPage() {
   return (
     <Stack gap="lg">
+      <Text c="dimmed">
+        Set the starting value and bounds for each parameter. Fixed parameters are not changed when
+        fitting.
+      </Text>
       <ParameterCsv />
-      <SectionPlaceholder
-        items={[
-          'Parameter table with bounds and validation (#15)',
-          'Sync with the material and experiment (#16)',
-        ]}
-      />
+      <ParameterTable />
     </Stack>
   )
 }
