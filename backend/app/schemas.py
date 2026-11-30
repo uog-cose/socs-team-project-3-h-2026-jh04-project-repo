@@ -89,3 +89,38 @@ class SimulateResponse(CamelModel):
     output: list[list[float]]
     log: list[str]
     warnings: list[str]
+
+class Measure(CamelModel):
+    id: str
+    label: str
+    quantity: Literal["dimensionless", "length", "area", "force", "stress", "tension"]
+
+
+class CatalogMaterial(CamelModel):
+    type: str
+    name: str
+    equation: str
+    params: list[str]
+    fiber_based: bool
+
+
+class CatalogExperiment(CamelModel):
+    type: Literal["uniaxial", "biaxial", "tube"]
+    name: str
+    description: str
+    axes: int = Field(ge=1, le=2)
+    input_measures: list[Measure]
+    output_measures: list[Measure]
+    fiber_reference_axis: Literal["x", "circumferential"]
+
+
+class MaterialPreset(CamelModel):
+    id: str
+    name: str
+    components: list[str]
+
+
+class Catalog(CamelModel):
+    materials: list[CatalogMaterial]
+    experiments: list[CatalogExperiment]
+    presets: list[MaterialPreset]
