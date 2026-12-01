@@ -45,10 +45,7 @@ export type SessionState = SessionConfig & {
 
 const defaultAxis: ProtocolAxis = { start: 1, end: 1.3, points: 20 }
 
-function getDefaultAxes(
-  experimentType: ExperimentConfig['type'],
-  measure: string,
-): ProtocolAxis[] {
+function getDefaultAxes(experimentType: ExperimentConfig['type'], measure: string): ProtocolAxis[] {
   if (experimentType === 'uniaxial') {
     switch (measure) {
       case 'stretch':
@@ -140,52 +137,48 @@ export const useSessionStore = create<SessionState>()((set) => ({
     })),
 
   setExperiment: (experiment) =>
-  set((s) => {
-    const controlledMeasure =
-      s.protocol.control === 'displacement'
-        ? experiment.inputMeasure
-        : experiment.outputMeasure
+    set((s) => {
+      const controlledMeasure =
+        s.protocol.control === 'displacement' ? experiment.inputMeasure : experiment.outputMeasure
 
-    return {
-      experiment,
-      protocol: {
-        ...s.protocol,
-        axes: getDefaultAxes(experiment.type, controlledMeasure),
-        initialGuess: null,
-        // Imported points belong to the old experiment's axes and measures.
-        values: null,
-      },
-      protocolSource: null,
-    }
-  }),
+      return {
+        experiment,
+        protocol: {
+          ...s.protocol,
+          axes: getDefaultAxes(experiment.type, controlledMeasure),
+          initialGuess: null,
+          // Imported points belong to the old experiment's axes and measures.
+          values: null,
+        },
+        protocolSource: null,
+      }
+    }),
 
   setMeasures: (measures) =>
-  set((s) => {
-    const experiment = { ...s.experiment, ...measures }
+    set((s) => {
+      const experiment = { ...s.experiment, ...measures }
 
-    const controlledMeasure =
-      s.protocol.control === 'displacement'
-        ? experiment.inputMeasure
-        : experiment.outputMeasure
+      const controlledMeasure =
+        s.protocol.control === 'displacement' ? experiment.inputMeasure : experiment.outputMeasure
 
-    const previousControlledMeasure =
-      s.protocol.control === 'displacement'
-        ? s.experiment.inputMeasure
-        : s.experiment.outputMeasure
+      const previousControlledMeasure =
+        s.protocol.control === 'displacement'
+          ? s.experiment.inputMeasure
+          : s.experiment.outputMeasure
 
-    const axes =
-      controlledMeasure !== previousControlledMeasure
-        ? getDefaultAxes(experiment.type, controlledMeasure)
-        : s.protocol.axes
+      const axes =
+        controlledMeasure !== previousControlledMeasure
+          ? getDefaultAxes(experiment.type, controlledMeasure)
+          : s.protocol.axes
 
-    return {
-      experiment,
-      protocol: {
-        ...s.protocol,
-        axes,
-      },
-    }
-  }),
+      return {
+        experiment,
+        protocol: {
+          ...s.protocol,
+          axes,
+        },
+      }
+    }),
 
   setParameters: (parameters) => set({ parameters }),
 

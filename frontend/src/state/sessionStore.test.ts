@@ -114,25 +114,19 @@ describe('session store', () => {
     it('updates the default protocol range when the input measure changes', () => {
       store().setMeasures({ inputMeasure: 'strain' })
 
-      expect(store().protocol.axes).toEqual([
-        { start: 0, end: 0.09, points: 20 },
-      ])
+      expect(store().protocol.axes).toEqual([{ start: 0, end: 0.09, points: 20 }])
     })
 
     it('uses the documented default range for change in length', () => {
       store().setMeasures({ inputMeasure: 'deltal' })
 
-      expect(store().protocol.axes).toEqual([
-        { start: 0, end: 0.3, points: 20 },
-      ])
+      expect(store().protocol.axes).toEqual([{ start: 0, end: 0.3, points: 20 }])
     })
 
     it('uses the documented default range for length', () => {
       store().setMeasures({ inputMeasure: 'length' })
 
-      expect(store().protocol.axes).toEqual([
-        { start: 1, end: 1.2, points: 20 },
-      ])
+      expect(store().protocol.axes).toEqual([{ start: 1, end: 1.2, points: 20 }])
     })
 
     it('uses separate documented default ranges for biaxial stretch', () => {

@@ -83,7 +83,7 @@ function InitialGuessEditor({
   initialGuess,
   onChange,
 }: InitialGuessEditorProps) {
-  const [draft ,setDraft] = useState<(number | '')[]>(() => 
+  const [draft, setDraft] = useState<(number | '')[]>(() =>
     Array.from({ length: axes }, (_, index) => initialGuess?.[index] ?? ''),
   )
 
@@ -92,17 +92,16 @@ function InitialGuessEditor({
     next[index] = value === '' ? '' : Number(value)
     setDraft(next)
 
-    const complete = next.every(
-      (item) => typeof item === 'number' && Number.isFinite(item)
-    )
+    const complete = next.every((item) => typeof item === 'number' && Number.isFinite(item))
 
     onChange(complete ? (next as number[]) : null)
   }
 
-  return(
+  return (
     <Stack gap="sm">
       <Text size="sm" c="dimmed">
-        Enter an initial guess for the computed measure. Leave blank to let the solver choose its default.
+        Enter an initial guess for the computed measure. Leave blank to let the solver choose its
+        default.
       </Text>
       {draft.map((value, index) => (
         <NumberInput
@@ -119,8 +118,6 @@ function InitialGuessEditor({
       ))}
     </Stack>
   )
-
-
 }
 
 export function ProtocolEditor() {
@@ -134,9 +131,9 @@ export function ProtocolEditor() {
   // Start on when both axes already match, e.g. the defaults.
   const [equibiaxial, setEquibiaxial] = useState(() => isEquibiaxial(protocol.axes))
   useEffect(() => {
-  setEquibiaxial(isEquibiaxial(protocol.axes))
+    setEquibiaxial(isEquibiaxial(protocol.axes))
   }, [protocol.axes])
-  
+
   const linked = axes === 2 && equibiaxial
   const imported = protocol.values != null
 
@@ -220,9 +217,7 @@ export function ProtocolEditor() {
                 axes={axes}
                 measureLabel={computed.label}
                 initialGuess={initialGuess}
-                onChange={(value: number[] | null) =>
-                  setProtocol({ initialGuess: value})
-                }
+                onChange={(value: number[] | null) => setProtocol({ initialGuess: value })}
               />
             </Accordion.Panel>
           </Accordion.Item>
