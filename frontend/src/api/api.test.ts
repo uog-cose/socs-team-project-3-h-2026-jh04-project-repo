@@ -9,7 +9,7 @@ import type { SessionConfig } from './types'
 import { createElement, type PropsWithChildren } from 'react'
 import { Query, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { useCatalog } from './queries'
+import { useCatalog, useSimulate } from './queries'
 import { useLogStore } from '../state/logStore'
 
 type MaterialConfig = SessionConfig['material']
@@ -153,5 +153,40 @@ describe('API client against the mocks', () => {
 
     queryClient.clear()
     vi.restoreAllMocks()
+  })
+
+  it('adds simulation logs and warnings to the log store', async () => {
+    useLogStore.getState().clear()
+
+    const queryClient = new QueryClient()
+
+    const wrapper = ({ children }: PropsWithChildren) =>
+      createElement(QueryClientProvider, { client: queryClient }, children)
+
+    const { result } = renderHook(() => useSimulate(), { wrapper })
+
+    const config = {
+      ...initialSession,
+      material: { components: [nh] },
+      protocol: {
+        ...initialSession.protocol,
+        control: 'force' as const,
+        initialGuess: null,
+      },
+    }
+
+    await result.current.mutateAsync({ config })
+
+    const entries = useLogStore.getState().entries
+
+    expect(entries.some((entry) => entry.level === 'info')).toBe(true)
+
+    expect(entries.some(
+      (entry) =>
+        entry.level === 'warning' &&
+        entry.message.includes('No initial guess given'),
+    )).toBe(true)
+
+    queryClient.clear()
   })
 })
