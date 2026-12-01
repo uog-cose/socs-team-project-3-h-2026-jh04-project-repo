@@ -15,7 +15,6 @@ export function ProtocolPage() {
       </Stack>
       <Divider />
       <ProtocolPreview />
-      <SectionPlaceholder items={['Advanced solver options (#20)']} />
     </Stack>
   )
 }
