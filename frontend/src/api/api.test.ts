@@ -6,6 +6,11 @@ import { api } from './client'
 import { API_URL } from './config'
 import { ApiError, unwrap } from './errors'
 import type { SessionConfig } from './types'
+import { createElement, type PropsWithChildren } from 'react'
+import { Query, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { useCatalog } from './queries'
+import { useLogStore } from '../state/logStore'
 
 type MaterialConfig = SessionConfig['material']
 
@@ -67,5 +72,45 @@ describe('API client against the mocks', () => {
   it('reports errors without a JSON body by status', async () => {
     server.use(http.get(`${API_URL}/catalog`, () => new HttpResponse(null, { status: 503 })))
     await expect(api.GET('/catalog').then(unwrap)).rejects.toMatchObject({ status: 503 })
+  })
+
+  it('handles network failures with a readable error and logs it', async() => {
+    server.use(
+      http.get(`${API_URL}/catalog`, () => HttpResponse.error()),
+    )
+
+    useLogStore.getState().clear()
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false}
+      },
+    })
+
+    const wrapper = ({ children }: PropsWithChildren) =>
+      createElement(QueryClientProvider, { client: queryClient }, children)
+
+    const { result } = renderHook(() => useCatalog(), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true)
+    })
+
+    expect(result.current.error).toBeInstanceOf(ApiError)
+
+    expect(result.current.error?.message).toBe(
+      'Unable to connect to the server. Please check your connection and try again.'
+    )
+
+    expect(useLogStore.getState().entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: 'error',
+          message: 'Unable to connect to the server. Please check your connection and try again.',
+        }),
+      ]),
+    )
+
+    queryClient.clear()
   })
 })

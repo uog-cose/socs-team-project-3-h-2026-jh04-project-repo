@@ -52,7 +52,7 @@ async function requestWithLogging<T>(
     //handle network connection failures
     if(error instanceof TypeError){
       const message =
-        'Unable to connect to server. Please check your connection and try again.'
+        'Unable to connect to the server. Please check your connection and try again.'
       
         useLogStore.getState().append('error', message)
         throw new ApiError(message, 0)
