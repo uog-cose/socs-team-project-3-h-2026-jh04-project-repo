@@ -110,6 +110,14 @@ describe('session store', () => {
         outputMeasure: '1pk',
       })
     })
+
+    it('updates the default protocol range when the input measure changes', () => {
+      store().setMeasures({ inputMeasure: 'strain' })
+
+      expect(store().protocol.axes).toEqual([
+        { start: 0, end: 0.09, points: 20 },
+      ])
+    })
   })
 
   describe('parameters', () => {
