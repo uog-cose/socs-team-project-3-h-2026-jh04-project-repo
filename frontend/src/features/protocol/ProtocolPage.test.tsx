@@ -58,6 +58,18 @@ describe('ProtocolPage', () => {
       expect(session().protocol.values).toBeNull()
       expect(session().protocolSource).toBeNull()
     })
+
+    it('saves the initial guess for force-controlled runs', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<ProtocolPage />)
+
+      await user.click(screen.getByText('Force-controlled'))
+      await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+      setField('Initial guess (Stretch)', '1.1')
+
+      expect(session().protocol.initialGuess).toEqual([1.1])
+    })
   })
 
   describe('ranges', () => {
