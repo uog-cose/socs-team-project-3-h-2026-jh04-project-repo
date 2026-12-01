@@ -22,7 +22,7 @@ function isErrorResponse(body: unknown): body is ErrorResponse {
 }
 
 /** Returns `data`, or throws an ApiError built from the error body. */
-export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+export function unwrap<T>(result: { data?: T; error?: unknown; response?: Response }): T {
   if (result.data !== undefined) return result.data
   const { error, response } = result
   
