@@ -1,13 +1,15 @@
+import { Stack } from '@mantine/core'
+
 import { SectionPlaceholder } from '../../components/SectionPlaceholder/SectionPlaceholder'
+import { ProtocolCsv } from './ProtocolCsv'
 
 export function ProtocolPage() {
   return (
-    <SectionPlaceholder
-      items={[
-        'Displacement- or force-controlled loading (#18)',
-        'Import a protocol from CSV (#19)',
-        'Advanced solver options (#20)',
-      ]}
-    />
+    <Stack gap="lg">
+      <ProtocolCsv />
+      <SectionPlaceholder
+        items={['Displacement- or force-controlled loading (#18)', 'Advanced solver options (#20)']}
+      />
+    </Stack>
   )
 }
