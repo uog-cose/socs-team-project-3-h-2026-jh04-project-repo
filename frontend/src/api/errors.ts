@@ -25,6 +25,13 @@ function isErrorResponse(body: unknown): body is ErrorResponse {
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.data !== undefined) return result.data
   const { error, response } = result
-  if (isErrorResponse(error)) throw new ApiError(error.detail, response.status, error.log ?? [])
-  throw new ApiError(`Request failed (${response.status} ${response.statusText})`, response.status)
+  
+  const status = response?.status ?? 0
+  const statusText = response?.statusText ?? 'No response received'
+
+  if (isErrorResponse(error)) throw new ApiError(error.detail, status, error.log ?? [])
+  throw new ApiError(
+    `Request failed (${status} ${statusText})`,
+    status
+  )
 }
