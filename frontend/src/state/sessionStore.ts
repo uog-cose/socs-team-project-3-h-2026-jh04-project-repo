@@ -22,6 +22,8 @@ export interface SessionActions {
   setParameters: (rows: ParameterRow[]) => void
   updateParameter: (key: string, patch: Partial<Omit<ParameterRow, 'key'>>) => void
   setProtocol: (patch: Partial<Protocol>) => void
+  /** Switches between displacement and force control, which changes what the ranges mean. */
+  setControl: (control: Protocol['control']) => void
   updateProtocolAxis: (index: number, patch: Partial<ProtocolAxis>) => void
   /** Uses explicit protocol points, e.g. from a CSV, instead of the axis ranges. */
   importProtocol: (values: number[][], source: ProtocolSource) => void
@@ -128,6 +130,17 @@ export const useSessionStore = create<SessionState>()((set) => ({
     })),
 
   setProtocol: (patch) => set((s) => ({ protocol: { ...s.protocol, ...patch } })),
+
+  setControl: (control) =>
+    set((s) =>
+      s.protocol.control === control
+        ? s
+        : {
+            // Imported points and the initial guess were in the other control's measure.
+            protocol: { ...s.protocol, control, initialGuess: null, values: null },
+            protocolSource: null,
+          },
+    ),
 
   updateProtocolAxis: (index, patch) =>
     set((s) => ({
