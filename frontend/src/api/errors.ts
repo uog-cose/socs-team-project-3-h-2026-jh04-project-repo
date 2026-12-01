@@ -22,8 +22,8 @@ function isErrorResponse(body: unknown): body is ErrorResponse {
 }
 
 function isStackTrace(message: string): boolean {
-  return(
-    message.includes('Traceback (most recent call last)') || 
+  return (
+    message.includes('Traceback (most recent call last)') ||
     /^\s*File ".+", line \d+/m.test(message)
   )
 }
@@ -32,11 +32,11 @@ function isStackTrace(message: string): boolean {
 export function unwrap<T>(result: { data?: T; error?: unknown; response?: Response }): T {
   if (result.data !== undefined) return result.data
   const { error, response } = result
-  
+
   const status = response?.status ?? 0
   const statusText = response?.statusText ?? 'No response received'
 
-  if(isErrorResponse(error)) {
+  if (isErrorResponse(error)) {
     const message = isStackTrace(error.detail)
       ? `Request failed (${status} ${statusText})`
       : error.detail
@@ -44,8 +44,5 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response?: Respon
     throw new ApiError(message, status, error.log ?? [])
   }
 
-  throw new ApiError(
-    `Request failed (${status} ${statusText})`,
-    status,
-  )
+  throw new ApiError(`Request failed (${status} ${statusText})`, status)
 }

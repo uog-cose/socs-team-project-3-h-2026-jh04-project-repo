@@ -4,15 +4,11 @@ import { ApiError, unwrap } from './errors'
 import { useLogStore } from '../state/logStore'
 import type { ParametersRequest, SimulateRequest } from './types'
 
-function unwrapWithLogging<T>(result: {
-  data?: T
-  error?: unknown
-  response?: Response
-}): T {
-  try{
+function unwrapWithLogging<T>(result: { data?: T; error?: unknown; response?: Response }): T {
+  try {
     return unwrap(result)
   } catch (error) {
-    if(error instanceof ApiError){
+    if (error instanceof ApiError) {
       const append = useLogStore.getState().append
       error.log.forEach((message) => {
         append('info', message)
@@ -22,7 +18,6 @@ function unwrapWithLogging<T>(result: {
     }
 
     throw error
-
   }
 }
 
@@ -37,12 +32,12 @@ async function requestWithLogging<T>(
     return unwrapWithLogging(await request)
   } catch (error) {
     //Preserve API errors that have already been handled
-    if(error instanceof ApiError){
+    if (error instanceof ApiError) {
       throw error
     }
 
     //Handle timeout errors
-    if(error instanceof DOMException && error.name === 'TimeoutError'){
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
       const message = 'The request timed out. Please try again.'
 
       useLogStore.getState().append('error', message)
@@ -50,19 +45,16 @@ async function requestWithLogging<T>(
     }
 
     //handle network connection failures
-    if(error instanceof TypeError){
-      const message =
-        'Unable to connect to the server. Please check your connection and try again.'
-      
-        useLogStore.getState().append('error', message)
-        throw new ApiError(message, 0)
+    if (error instanceof TypeError) {
+      const message = 'Unable to connect to the server. Please check your connection and try again.'
+
+      useLogStore.getState().append('error', message)
+      throw new ApiError(message, 0)
     }
 
     throw error
   }
 }
-
-
 
 export const queryKeys = {
   catalog: ['catalog'] as const,
@@ -78,16 +70,15 @@ export function useCatalog() {
 
 export function useBuildParameters() {
   return useMutation({
-    mutationFn: async (body: ParametersRequest) => requestWithLogging(api.POST('/parameters', { body })),
+    mutationFn: async (body: ParametersRequest) =>
+      requestWithLogging(api.POST('/parameters', { body })),
   })
 }
 
 export function useSimulate() {
   return useMutation({
-    mutationFn: async (body: SimulateRequest) => { 
-      const result = await requestWithLogging(
-        api.POST('/simulate', { body }),
-      )
+    mutationFn: async (body: SimulateRequest) => {
+      const result = await requestWithLogging(api.POST('/simulate', { body }))
 
       const append = useLogStore.getState().append
       result.log.forEach((message) => {
@@ -99,9 +90,6 @@ export function useSimulate() {
       })
 
       return result
-
     },
   })
 }
-
-

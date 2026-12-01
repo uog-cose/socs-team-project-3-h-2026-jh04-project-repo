@@ -74,16 +74,14 @@ describe('API client against the mocks', () => {
     await expect(api.GET('/catalog').then(unwrap)).rejects.toMatchObject({ status: 503 })
   })
 
-  it('handles network failures with a readable error and logs it', async() => {
-    server.use(
-      http.get(`${API_URL}/catalog`, () => HttpResponse.error()),
-    )
+  it('handles network failures with a readable error and logs it', async () => {
+    server.use(http.get(`${API_URL}/catalog`, () => HttpResponse.error()))
 
     useLogStore.getState().clear()
 
     const queryClient = new QueryClient({
       defaultOptions: {
-        queries: { retry: false}
+        queries: { retry: false },
       },
     })
 
@@ -99,7 +97,7 @@ describe('API client against the mocks', () => {
     expect(result.current.error).toBeInstanceOf(ApiError)
 
     expect(result.current.error?.message).toBe(
-      'Unable to connect to the server. Please check your connection and try again.'
+      'Unable to connect to the server. Please check your connection and try again.',
     )
 
     expect(useLogStore.getState().entries).toEqual(
@@ -128,7 +126,7 @@ describe('API client against the mocks', () => {
     })
 
     const wrapper = ({ children }: PropsWithChildren) =>
-      createElement(QueryClientProvider, {client: queryClient }, children)
+      createElement(QueryClientProvider, { client: queryClient }, children)
 
     const { result } = renderHook(() => useCatalog(), { wrapper })
 
@@ -138,9 +136,7 @@ describe('API client against the mocks', () => {
 
     expect(result.current.error).toBeInstanceOf(ApiError)
 
-    expect(result.current.error?.message).toBe(
-      'The request timed out. Please try again.'
-    )
+    expect(result.current.error?.message).toBe('The request timed out. Please try again.')
 
     expect(useLogStore.getState().entries).toEqual(
       expect.arrayContaining([
@@ -181,11 +177,11 @@ describe('API client against the mocks', () => {
 
     expect(entries.some((entry) => entry.level === 'info')).toBe(true)
 
-    expect(entries.some(
-      (entry) =>
-        entry.level === 'warning' &&
-        entry.message.includes('No initial guess given'),
-    )).toBe(true)
+    expect(
+      entries.some(
+        (entry) => entry.level === 'warning' && entry.message.includes('No initial guess given'),
+      ),
+    ).toBe(true)
 
     queryClient.clear()
   })
@@ -202,12 +198,8 @@ describe('API client against the mocks', () => {
       ),
     )
 
-    const promise = api
-      .POST('/simulate', { body: { config: initialSession } })
-      .then(unwrap)
+    const promise = api.POST('/simulate', { body: { config: initialSession } }).then(unwrap)
 
-    await expect(promise).rejects.toThrow(
-      'Request failed (500 Internal Server Error)',
-    )
+    await expect(promise).rejects.toThrow('Request failed (500 Internal Server Error)')
   })
 })
