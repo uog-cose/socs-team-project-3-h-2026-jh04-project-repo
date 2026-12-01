@@ -145,6 +145,19 @@ describe('ProtocolPage', () => {
       ])
       expect(screen.getByText(/only the first 2 of each will be used/)).toBeInTheDocument()
     })
+
+    it('saves an initial guess for each axis in force-controlled mode', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<ProtocolPage />)
+
+      await user.click(screen.getByText('Force-controlled'))
+      await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+      setField('x-axis initial guess (Stretch)', '1.1')
+      setField('y-axis initial guess (Stretch)', '1.2')
+
+      expect(session().protocol.initialGuess).toEqual([1.1, 1.2])
+    })
   })
 
   it('previews the generated input values', () => {
