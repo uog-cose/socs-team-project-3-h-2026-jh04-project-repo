@@ -90,7 +90,12 @@ def apply_parameters(sample, rows: list[ParameterRow]):
 
 
 def protocol_input(protocol: Protocol, ndim: int) -> tuple[np.ndarray, list[str]]:
-    """Builds the N x ndim input array from the protocol's axis ranges."""
+    """Builds the N x ndim input array from the protocol's imported values, or else its axis ranges."""
+    if protocol.values is not None:
+        values = np.asarray(protocol.values, dtype=float)
+        if values.ndim != 2 or values.shape[1] != ndim:
+            raise SimulationError(f"This experiment needs {ndim} value(s) per protocol point.")
+        return values, []
     if len(protocol.axes) != ndim:
         raise SimulationError(
             f"This experiment needs {ndim} protocol axis range(s), but {len(protocol.axes)} were given."

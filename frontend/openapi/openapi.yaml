@@ -333,6 +333,19 @@ components:
               items:
                 type: number
             - type: 'null'
+        values:
+          description: >-
+            Explicit input points, e.g. imported from a CSV, one row per point and one
+            value per axis. When given, these are used instead of the axis ranges.
+          oneOf:
+            - type: array
+              minItems: 2
+              maxItems: 1000
+              items:
+                type: array
+                items:
+                  type: number
+            - type: 'null'
 
     ProtocolAxis:
       type: object
