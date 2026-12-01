@@ -139,17 +139,24 @@ export const useSessionStore = create<SessionState>()((set) => ({
     })),
 
   setExperiment: (experiment) =>
-    set((s) => ({
+  set((s) => {
+    const controlledMeasure =
+      s.protocol.control === 'displacement'
+        ? experiment.inputMeasure
+        : experiment.outputMeasure
+
+    return {
       experiment,
       protocol: {
         ...s.protocol,
-        axes: resizeAxes(s.protocol.axes, experiment.type === 'biaxial' ? 2 : 1),
+        axes: getDefaultAxes(experiment.type, controlledMeasure),
         initialGuess: null,
         // Imported points belong to the old experiment's axes and measures.
         values: null,
       },
       protocolSource: null,
-    })),
+    }
+  }),
 
   setMeasures: (measures) =>
   set((s) => {
