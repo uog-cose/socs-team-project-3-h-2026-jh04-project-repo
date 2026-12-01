@@ -87,8 +87,8 @@ describe('session store', () => {
       store().updateProtocolAxis(0, { end: 1.5 })
       store().setExperiment({ type: 'biaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' })
       expect(store().protocol.axes).toEqual([
-        { start: 1, end: 1.5, points: 20 },
-        { start: 1, end: 1.5, points: 20 },
+        { start: 1, end: 1.1, points: 20 },
+        { start: 1, end: 1.3, points: 20 },
       ])
 
       store().setExperiment({ type: 'uniaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' })
@@ -109,6 +109,37 @@ describe('session store', () => {
         inputMeasure: 'stretch',
         outputMeasure: '1pk',
       })
+    })
+
+    it('updates the default protocol range when the input measure changes', () => {
+      store().setMeasures({ inputMeasure: 'strain' })
+
+      expect(store().protocol.axes).toEqual([{ start: 0, end: 0.09, points: 20 }])
+    })
+
+    it('uses the documented default range for change in length', () => {
+      store().setMeasures({ inputMeasure: 'deltal' })
+
+      expect(store().protocol.axes).toEqual([{ start: 0, end: 0.3, points: 20 }])
+    })
+
+    it('uses the documented default range for length', () => {
+      store().setMeasures({ inputMeasure: 'length' })
+
+      expect(store().protocol.axes).toEqual([{ start: 1, end: 1.2, points: 20 }])
+    })
+
+    it('uses separate documented default ranges for biaxial stretch', () => {
+      store().setExperiment({
+        type: 'biaxial',
+        inputMeasure: 'stretch',
+        outputMeasure: 'cauchy',
+      })
+
+      expect(store().protocol.axes).toEqual([
+        { start: 1, end: 1.1, points: 20 },
+        { start: 1, end: 1.3, points: 20 },
+      ])
     })
   })
 

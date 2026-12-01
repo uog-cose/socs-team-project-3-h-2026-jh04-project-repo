@@ -45,6 +45,34 @@ export type SessionState = SessionConfig & {
 
 const defaultAxis: ProtocolAxis = { start: 1, end: 1.3, points: 20 }
 
+function getDefaultAxes(experimentType: ExperimentConfig['type'], measure: string): ProtocolAxis[] {
+  if (experimentType === 'uniaxial') {
+    switch (measure) {
+      case 'stretch':
+        return [{ start: 1, end: 1.3, points: 20 }]
+      case 'strain':
+        return [{ start: 0, end: 0.09, points: 20 }]
+      case 'deltal':
+        return [{ start: 0, end: 0.3, points: 20 }]
+      case 'length':
+        return [{ start: 1, end: 1.2, points: 20 }]
+    }
+  }
+
+  if (experimentType === 'biaxial' && measure === 'stretch') {
+    return [
+      { start: 1, end: 1.1, points: 20 },
+      { start: 1, end: 1.3, points: 20 },
+    ]
+  }
+
+  if (experimentType === 'tube' && measure === 'radius') {
+    return [{ start: 9, end: 12, points: 20 }]
+  }
+
+  return [defaultAxis]
+}
+
 export const initialSession: SessionConfig = {
   material: { components: [] },
   experiment: { type: 'uniaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' },
@@ -56,11 +84,12 @@ export const initialSession: SessionConfig = {
 let nextId = 0
 const createId = () => `c${Date.now().toString(36)}${(nextId++).toString(36)}`
 
-/** Biaxial runs need one protocol range per axis; everything else needs one. */
+/** Biaxial runs need one protocol range per axis; everything else needs one. 
 function resizeAxes(axes: ProtocolAxis[], count: number): ProtocolAxis[] {
   if (axes.length === count) return axes
   return Array.from({ length: count }, (_, i) => axes[i] ?? axes[0] ?? defaultAxis)
 }
+*/
 
 export const useSessionStore = create<SessionState>()((set) => ({
   ...initialSession,
@@ -108,19 +137,48 @@ export const useSessionStore = create<SessionState>()((set) => ({
     })),
 
   setExperiment: (experiment) =>
-    set((s) => ({
-      experiment,
-      protocol: {
-        ...s.protocol,
-        axes: resizeAxes(s.protocol.axes, experiment.type === 'biaxial' ? 2 : 1),
-        initialGuess: null,
-        // Imported points belong to the old experiment's axes and measures.
-        values: null,
-      },
-      protocolSource: null,
-    })),
+    set((s) => {
+      const controlledMeasure =
+        s.protocol.control === 'displacement' ? experiment.inputMeasure : experiment.outputMeasure
 
-  setMeasures: (measures) => set((s) => ({ experiment: { ...s.experiment, ...measures } })),
+      return {
+        experiment,
+        protocol: {
+          ...s.protocol,
+          axes: getDefaultAxes(experiment.type, controlledMeasure),
+          initialGuess: null,
+          // Imported points belong to the old experiment's axes and measures.
+          values: null,
+        },
+        protocolSource: null,
+      }
+    }),
+
+  setMeasures: (measures) =>
+    set((s) => {
+      const experiment = { ...s.experiment, ...measures }
+
+      const controlledMeasure =
+        s.protocol.control === 'displacement' ? experiment.inputMeasure : experiment.outputMeasure
+
+      const previousControlledMeasure =
+        s.protocol.control === 'displacement'
+          ? s.experiment.inputMeasure
+          : s.experiment.outputMeasure
+
+      const axes =
+        controlledMeasure !== previousControlledMeasure
+          ? getDefaultAxes(experiment.type, controlledMeasure)
+          : s.protocol.axes
+
+      return {
+        experiment,
+        protocol: {
+          ...s.protocol,
+          axes,
+        },
+      }
+    }),
 
   setParameters: (parameters) => set({ parameters }),
 

@@ -58,6 +58,18 @@ describe('ProtocolPage', () => {
       expect(session().protocol.values).toBeNull()
       expect(session().protocolSource).toBeNull()
     })
+
+    it('saves the initial guess for force-controlled runs', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<ProtocolPage />)
+
+      await user.click(screen.getByText('Force-controlled'))
+      await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+      setField('Initial guess (Stretch)', '1.1')
+
+      expect(session().protocol.initialGuess).toEqual([1.1])
+    })
   })
 
   describe('ranges', () => {
@@ -88,28 +100,25 @@ describe('ProtocolPage', () => {
   describe('biaxial', () => {
     beforeEach(() => session().setExperiment(BIAXIAL))
 
-    it('starts equibiaxial, with one range that sets both axes', () => {
+    it('starts with separate ranges for each axis', () => {
       renderWithProviders(<ProtocolPage />)
-      expect(screen.getByRole('switch', { name: /Equibiaxial/ })).toBeChecked()
 
-      setField('Both axes end', '1.2')
-      expect(session().protocol.axes.map((a) => a.end)).toEqual([1.2, 1.2])
+      expect(screen.getByRole('switch', { name: /Equibiaxial/ })).not.toBeChecked()
+      expect(screen.getByLabelText('x-axis end')).toHaveValue('1.1')
+      expect(screen.getByLabelText('y-axis end')).toHaveValue('1.3')
     })
 
     it('gives one range per axis when equibiaxial is off', async () => {
-      const user = userEvent.setup()
       renderWithProviders(<ProtocolPage />)
-      await user.click(screen.getByRole('switch', { name: /Equibiaxial/ }))
 
-      setField('y-axis end', '1.1')
+      setField('y-axis end', '1.2')
       setField('y-axis points', '20')
-      expect(session().protocol.axes[0].end).toBe(1.3)
-      expect(session().protocol.axes[1].end).toBe(1.1)
+      expect(session().protocol.axes[0].end).toBe(1.1)
+      expect(session().protocol.axes[1].end).toBe(1.2)
     })
 
     it('copies the x-axis range to y when equibiaxial is turned back on', async () => {
       const user = userEvent.setup()
-      session().updateProtocolAxis(1, { end: 1.1 })
       renderWithProviders(<ProtocolPage />)
       const toggle = screen.getByRole('switch', { name: /Equibiaxial/ })
       expect(toggle).not.toBeChecked()
@@ -119,9 +128,7 @@ describe('ProtocolPage', () => {
     })
 
     it('previews two columns and warns when the point counts differ', async () => {
-      const user = userEvent.setup()
       renderWithProviders(<ProtocolPage />)
-      await user.click(screen.getByRole('switch', { name: /Equibiaxial/ }))
       setField('x-axis points', '3')
       setField('y-axis points', '2')
 
@@ -129,9 +136,22 @@ describe('ProtocolPage', () => {
       expect(screen.getByRole('columnheader', { name: 'y-axis' })).toBeInTheDocument()
       expect(previewRows()).toEqual([
         ['1', '1'],
-        ['1.15', '1.3'],
+        ['1.05', '1.3'],
       ])
       expect(screen.getByText(/only the first 2 of each will be used/)).toBeInTheDocument()
+    })
+
+    it('saves an initial guess for each axis in force-controlled mode', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<ProtocolPage />)
+
+      await user.click(screen.getByText('Force-controlled'))
+      await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+      setField('x-axis initial guess (Stretch)', '1.1')
+      setField('y-axis initial guess (Stretch)', '1.2')
+
+      expect(session().protocol.initialGuess).toEqual([1.1, 1.2])
     })
   })
 
