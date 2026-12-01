@@ -126,6 +126,14 @@ describe('session store', () => {
         { start: 0, end: 0.3, points: 20 },
       ])
     })
+
+    it('uses the documented default range for length', () => {
+      store().setMeasures({ inputMeasure: 'length' })
+
+      expect(store().protocol.axes).toEqual([
+        { start: 1, end: 1.2, points: 20 },
+      ])
+    })
   })
 
   describe('parameters', () => {
