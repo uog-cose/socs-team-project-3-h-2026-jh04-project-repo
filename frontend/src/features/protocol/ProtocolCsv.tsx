@@ -12,7 +12,6 @@ import {
 import { IconUpload } from '@tabler/icons-react'
 import { useState } from 'react'
 
-import { useCatalog } from '../../api/queries'
 import { useLogStore } from '../../state/logStore'
 import { useSessionStore } from '../../state/sessionStore'
 import {
@@ -23,6 +22,7 @@ import {
   selectProtocolColumns,
   type CsvTable,
 } from './csv'
+import { useProtocolMeasures } from './useProtocolMeasures'
 
 interface Pending {
   fileName: string
@@ -34,22 +34,17 @@ interface Pending {
 const AXIS_NAMES = ['x-axis', 'y-axis']
 
 export function ProtocolCsv() {
-  const experiment = useSessionStore((state) => state.experiment)
   const values = useSessionStore((state) => state.protocol.values)
   const source = useSessionStore((state) => state.protocolSource)
   const importProtocol = useSessionStore((state) => state.importProtocol)
   const clearImportedProtocol = useSessionStore((state) => state.clearImportedProtocol)
   const log = useLogStore((state) => state.append)
-  const { data: catalog } = useCatalog()
+  const { controlled, axes } = useProtocolMeasures()
 
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const axes = experiment.type === 'biaxial' ? 2 : 1
-  const catalogExperiment = catalog?.experiments.find((e) => e.type === experiment.type)
-  const measure =
-    catalogExperiment?.inputMeasures.find((m) => m.id === experiment.inputMeasure)?.label ??
-    experiment.inputMeasure
+  const measure = controlled.label
 
   function fail(fileName: string, message: string) {
     setPending(null)
@@ -100,7 +95,7 @@ export function ProtocolCsv() {
   return (
     <Stack gap="sm">
       <Text size="sm" c="dimmed">
-        Load the {measure.toLowerCase()} for each point from a CSV file.{' '}
+        Load the {measure} value for each point from a CSV file.{' '}
         {axes === 2 ? 'Biaxial experiments need two columns, one per axis.' : 'Choose one column.'}
       </Text>
 
