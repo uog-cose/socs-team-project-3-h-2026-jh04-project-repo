@@ -3,7 +3,7 @@ import { Select, Stack, Text, Title } from '@mantine/core'
 import { useCatalog } from '../../api/queries'
 import { useSessionStore } from '../../state/sessionStore'
 import { Equation } from '../../components/Equation'
-import { FiberDirection } from './FiberDirection'
+import { ComponentList } from './ComponentList'
 
 export function MaterialPage() {
   const { data: catalog, isPending, isError } = useCatalog()
@@ -11,7 +11,6 @@ export function MaterialPage() {
   const components = useSessionStore((state) => state.material.components)
   const setComponents = useSessionStore((state) => state.setComponents)
   const experimentType = useSessionStore((state) => state.experiment.type)
-  const setFiber = useSessionStore((state) => state.setFiber)
 
   const selectedPreset = catalog?.presets.find(
     (preset) =>
@@ -38,7 +37,7 @@ export function MaterialPage() {
       <Title order={2}>Material configuration</Title>
 
       <Text c="dimmed">
-        Choose a preset to configure the material models used in your experiment.
+        Start from a preset, or add, remove and reorder the strain-energy components yourself.
       </Text>
 
       {isPending && <Text>Loading material presets...</Text>}
@@ -61,34 +60,10 @@ export function MaterialPage() {
 
       <Title order={3}>Current components</Title>
 
-      {components.length === 0 ? (
-        <Text c="dimmed">No material components selected. Choose a preset above.</Text>
-      ) : (
+      <ComponentList materials={catalog?.materials ?? []} referenceAxis={referenceAxis} />
+
+      {components.length > 0 && (
         <>
-          <Stack gap="md">
-            {components.map((component, index) => {
-              const material = catalog?.materials.find((item) => item.type === component.type)
-
-              return (
-                <div key={component.id}>
-                  <Text fw={500}>
-                    Component {index + 1}: {material?.name ?? component.type}
-                  </Text>
-
-                  {material && <Equation latex={material.equation} />}
-
-                  {material?.fiberBased && (
-                    <FiberDirection
-                      fiber={component.fiber ?? null}
-                      referenceAxis={referenceAxis}
-                      onChange={(fiber) => setFiber(component.id, fiber)}
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </Stack>
-
           <Title order={3}>Total strain-energy function</Title>
 
           <Equation
