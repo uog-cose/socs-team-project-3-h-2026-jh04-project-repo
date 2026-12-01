@@ -189,4 +189,25 @@ describe('API client against the mocks', () => {
 
     queryClient.clear()
   })
+
+  it('does not expose raw backend stack traces', async () => {
+    server.use(
+      http.post(`${API_URL}/simulate`, () =>
+        HttpResponse.json(
+          {
+            detail: 'Traceback (most recent call last):\n  File "app.py", line 10',
+          },
+          { status: 500 },
+        ),
+      ),
+    )
+
+    const promise = api
+      .POST('/simulate', { body: { config: initialSession } })
+      .then(unwrap)
+
+    await expect(promise).rejects.toThrow(
+      'Request failed (500 Internal Server Error)',
+    )
+  })
 })
