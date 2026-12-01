@@ -45,6 +45,37 @@ export type SessionState = SessionConfig & {
 
 const defaultAxis: ProtocolAxis = { start: 1, end: 1.3, points: 20 }
 
+function getDefaultAxes(
+  experimentType: ExperimentConfig['type'],
+  measure: string,
+): ProtocolAxis[] {
+  if (experimentType === 'uniaxial') {
+    switch (measure) {
+      case 'stretch':
+        return [{ start: 1, end: 1.3, points: 20 }]
+      case 'strain':
+        return [{ start: 0, end: 0.09, points: 20 }]
+      case 'deltal':
+        return [{ start: 0, end: 0.3, points: 20 }]
+      case 'length':
+        return [{ start: 1, end: 1.2, points: 20 }]
+    }
+  }
+
+  if (experimentType === 'biaxial' && measure === 'stretch') {
+    return [
+      { start: 1, end: 1.1, points: 20 },
+      { start: 1, end: 1.3, points: 20 },
+    ]
+  }
+
+  if (experimentType === 'tube' && measure === 'radius') {
+    return [{ start: 9, end: 12, points: 20 }]
+  }
+
+  return [defaultAxis]
+}
+
 export const initialSession: SessionConfig = {
   material: { components: [] },
   experiment: { type: 'uniaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' },
@@ -120,7 +151,33 @@ export const useSessionStore = create<SessionState>()((set) => ({
       protocolSource: null,
     })),
 
-  setMeasures: (measures) => set((s) => ({ experiment: { ...s.experiment, ...measures } })),
+  setMeasures: (measures) =>
+  set((s) => {
+    const experiment = { ...s.experiment, ...measures }
+
+    const controlledMeasure =
+      s.protocol.control === 'displacement'
+        ? experiment.inputMeasure
+        : experiment.outputMeasure
+
+    const previousControlledMeasure =
+      s.protocol.control === 'displacement'
+        ? s.experiment.inputMeasure
+        : s.experiment.outputMeasure
+
+    const axes =
+      controlledMeasure !== previousControlledMeasure
+        ? getDefaultAxes(experiment.type, controlledMeasure)
+        : s.protocol.axes
+
+    return {
+      experiment,
+      protocol: {
+        ...s.protocol,
+        axes,
+      },
+    }
+  }),
 
   setParameters: (parameters) => set({ parameters }),
 
