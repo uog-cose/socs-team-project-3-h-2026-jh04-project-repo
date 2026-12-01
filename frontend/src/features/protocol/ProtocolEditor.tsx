@@ -1,4 +1,5 @@
 import {
+  Accordion,
   Alert,
   NumberInput,
   SegmentedControl,
@@ -69,9 +70,63 @@ function AxisRange({ name, axis, disabled, onChange }: AxisRangeProps) {
   )
 }
 
+interface InitialGuessEditorProps {
+  axes: number
+  measureLabel: string
+  initialGuess: number[] | null | undefined
+  onChange: (value: number[] | null) => void
+}
+
+function InitialGuessEditor({
+  axes,
+  measureLabel,
+  initialGuess,
+  onChange,
+}: InitialGuessEditorProps) {
+  const [draft ,setDraft] = useState<(number | '')[]>(() => 
+    Array.from({ length: axes }, (_, index) => initialGuess?.[index] ?? ''),
+  )
+
+  function handleChange(index: number, value: number | string) {
+    const next = [...draft]
+    next[index] = value === '' ? '' : Number(value)
+    setDraft(next)
+
+    const complete = next.every(
+      (item) => typeof item === 'number' && Number.isFinite(item)
+    )
+
+    onChange(complete ? (next as number[]) : null)
+  }
+
+  return(
+    <Stack gap="sm">
+      <Text size="sm" c="dimmed">
+        Enter an initial guess for the computed measure. Leave blank to let the solver choose its default.
+      </Text>
+      {draft.map((value, index) => (
+        <NumberInput
+          key={index}
+          label={
+            axes === 1
+              ? `Initial guess (${measureLabel})`
+              : `${AXIS_NAMES[index]} initial guess (${measureLabel})`
+          }
+          value={value}
+          onChange={(nextValue) => handleChange(index, nextValue)}
+          decimalScale={6}
+        />
+      ))}
+    </Stack>
+  )
+
+
+}
+
 export function ProtocolEditor() {
   const protocol = useSessionStore((state) => state.protocol)
   const setControl = useSessionStore((state) => state.setControl)
+  const initialGuess = protocol.initialGuess
   const setProtocol = useSessionStore((state) => state.setProtocol)
   const updateProtocolAxis = useSessionStore((state) => state.updateProtocolAxis)
   const { controlled, computed, controlledLabel, axes } = useProtocolMeasures()
@@ -150,6 +205,24 @@ export function ProtocolEditor() {
             />
           </Stack>
         ))
+      )}
+
+      {protocol.control === 'force' && (
+        <Accordion>
+          <Accordion.Item value="advanced">
+            <Accordion.Control>Advanced</Accordion.Control>
+            <Accordion.Panel>
+              <InitialGuessEditor
+                axes={axes}
+                measureLabel={computed.label}
+                initialGuess={initialGuess}
+                onChange={(value: number[] | null) =>
+                  setProtocol({ initialGuess: value})
+                }
+              />
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
       )}
     </Stack>
   )
