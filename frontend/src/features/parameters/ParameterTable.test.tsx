@@ -76,6 +76,27 @@ describe('ParameterTable', () => {
     expect(screen.getByText('Must be between 0 and 10')).toBeInTheDocument()
   })
 
+  it('shows an error when the lower bound is above the upper bound', () => {
+    useSessionStore.setState({ parameters: [length, { ...mu, lower: 20, upper: 10 }] })
+    renderWithProviders(<ParameterTable />)
+    expect(screen.getByText('Lower bound is above the upper bound')).toBeInTheDocument()
+  })
+
+  it('shows no error for a value on its bounds', () => {
+    useSessionStore.setState({ parameters: [length, { ...mu, value: 10 }] })
+    renderWithProviders(<ParameterTable />)
+    expect(screen.queryByText(/Must be between/)).not.toBeInTheDocument()
+  })
+
+  it('shows the error as soon as an edit puts the value out of bounds', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<ParameterTable />)
+    const input = screen.getByLabelText('Shear modulus value')
+    await user.clear(input)
+    await user.type(input, '11')
+    expect(screen.getByText('Must be between 0 and 10')).toBeInTheDocument()
+  })
+
   it('toggles whether a parameter is fixed', async () => {
     const user = userEvent.setup()
     renderWithProviders(<ParameterTable />)
