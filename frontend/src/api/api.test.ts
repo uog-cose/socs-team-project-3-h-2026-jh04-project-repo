@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { initialSession } from '../state/sessionStore'
 import { server } from '../mocks/server'
 import { api } from './client'
@@ -112,5 +112,46 @@ describe('API client against the mocks', () => {
     )
 
     queryClient.clear()
+  })
+
+  it('handles request timeouts with a readable error and logs it', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+      new DOMException('The operation timed out', 'TimeoutError'),
+    )
+
+    useLogStore.getState().clear()
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+
+    const wrapper = ({ children }: PropsWithChildren) =>
+      createElement(QueryClientProvider, {client: queryClient }, children)
+
+    const { result } = renderHook(() => useCatalog(), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true)
+    })
+
+    expect(result.current.error).toBeInstanceOf(ApiError)
+
+    expect(result.current.error?.message).toBe(
+      'The request timed out. Please try again.'
+    )
+
+    expect(useLogStore.getState().entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: 'error',
+          message: 'The request timed out. Please try again.',
+        }),
+      ]),
+    )
+
+    queryClient.clear()
+    vi.restoreAllMocks()
   })
 })
