@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Stack, Text } from '@mantine/core'
-import { IconPlayerPlay } from '@tabler/icons-react'
+import { IconDownload, IconPlayerPlay } from '@tabler/icons-react'
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -9,8 +9,17 @@ import { axisLabel } from '../../components/Plot/axisLabel'
 import { SectionPlaceholder } from '../../components/SectionPlaceholder/SectionPlaceholder'
 import { selectSessionConfig, useSessionStore } from '../../state/sessionStore'
 import { type SimulationRun, useSimulationStore } from '../../state/simulationStore'
-import { isStale, resultSeries, runMeasures, runProblem } from './results'
+import { isStale, resultSeries, resultsToCsv, runMeasures, runProblem } from './results'
 import { useRunSimulation } from './useRunSimulation'
+
+function download(text: string, fileName: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 function Results({ run }: { run: SimulationRun }) {
   const { data: catalog } = useCatalog()
@@ -53,8 +62,14 @@ export function SimulatePage() {
       dismissError,
     })),
   )
+  const { data: catalog } = useCatalog()
   const run = useRunSimulation()
   const problem = runProblem(config)
+
+  function handleDownload() {
+    if (!result) return
+    download(resultsToCsv(result, runMeasures(result, catalog)), 'simulation-results.csv')
+  }
 
   return (
     <Stack gap="lg">
@@ -71,6 +86,14 @@ export function SimulatePage() {
             disabled={problem !== null}
           >
             Run simulation
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<IconDownload size={16} />}
+            onClick={handleDownload}
+            disabled={!result}
+          >
+            Download CSV
           </Button>
           {running && (
             <Text size="sm" c="dimmed" role="status">

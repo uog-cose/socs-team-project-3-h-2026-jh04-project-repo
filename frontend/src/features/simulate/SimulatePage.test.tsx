@@ -53,6 +53,16 @@ function deferred() {
   return { promise, resolve }
 }
 
+/** jsdom's Blob has no text(), so read it with a FileReader. */
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsText(blob)
+  })
+}
+
 async function renderAndRun() {
   const user = userEvent.setup()
   const view = renderWithProviders(<SimulatePage />)
@@ -78,6 +88,7 @@ describe('SimulatePage', () => {
     expect(
       screen.getByText('Add at least one material component on the Material page.'),
     ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download CSV' })).toBeDisabled()
   })
 
   it('sends the session config and shows a spinner until the results arrive', async () => {
@@ -120,6 +131,25 @@ describe('SimulatePage', () => {
     await waitFor(() =>
       expect(plotly.lastProps?.data.map((trace) => trace.name)).toEqual(['x-axis', 'y-axis']),
     )
+  })
+
+  it('downloads the results as CSV', async () => {
+    handleSimulate()
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:results')
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    const { user } = await renderAndRun()
+    await screen.findByTestId('plotly')
+    await user.click(screen.getByRole('button', { name: 'Download CSV' }))
+
+    expect(click).toHaveBeenCalledTimes(1)
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('simulation-results.csv')
+    const blob = createObjectURL.mock.calls[0][0]
+    expect(blob.type).toBe('text/csv')
+    const lines = (await readBlob(blob)).trim().split('\n')
+    expect(lines[0]).toBe('Stretch,Cauchy stress (kPa)')
+    expect(lines).toHaveLength(21)
   })
 
   it('shows the error when the run fails and lets the user try again', async () => {

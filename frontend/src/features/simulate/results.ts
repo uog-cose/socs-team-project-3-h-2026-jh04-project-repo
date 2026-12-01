@@ -1,4 +1,5 @@
 import type { Catalog, Measure, SessionConfig } from '../../api/types'
+import { axisLabel } from '../../components/Plot/axisLabel'
 import type { PlotSeries } from '../../components/Plot/types'
 import type { SimulationRun } from '../../state/simulationStore'
 import { parametersAreValid } from '../parameters/validation'
@@ -84,4 +85,30 @@ export function resultSeries(run: SimulationRun): PlotSeries[] {
     y: output[axis],
     mode: 'lines',
   }))
+}
+
+/** A column header such as "Stretch" or, for biaxial, "Cauchy stress x-axis (kPa)". */
+function columnLabel(run: SimulationRun, measure: Measure, axis: number, axes: number): string {
+  const label = axes > 1 ? `${measure.label} ${AXIS_NAMES[axis]}` : measure.label
+  return axisLabel({ ...measure, label }, run.config.units)
+}
+
+function csvCell(text: string): string {
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+/** The results as CSV: the input measure for each axis, then the output measure for each axis. */
+export function resultsToCsv(run: SimulationRun, measures: { input: Measure; output: Measure }) {
+  const { input, output } = resultColumns(run)
+  const axes = input.length
+  const header = [
+    ...input.map((_, axis) => columnLabel(run, measures.input, axis, axes)),
+    ...output.map((_, axis) => columnLabel(run, measures.output, axis, axes)),
+  ]
+  const rows = run.response.input.map((_, i) => [
+    ...input.map((values) => values[i]),
+    ...output.map((values) => values[i]),
+  ])
+  const lines = [header.map(csvCell).join(','), ...rows.map((row) => row.map(String).join(','))]
+  return `${lines.join('\n')}\n`
 }

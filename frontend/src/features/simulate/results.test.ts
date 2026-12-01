@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ParameterRow, SessionConfig } from '../../api/types'
+import { catalog } from '../../mocks/data'
 import { initialSession } from '../../state/sessionStore'
 import type { SimulationRun } from '../../state/simulationStore'
-import { isStale, resultColumns, resultSeries, runProblem } from './results'
+import {
+  isStale,
+  resultColumns,
+  resultSeries,
+  resultsToCsv,
+  runMeasures,
+  runProblem,
+} from './results'
 
 const uniaxial: SessionConfig = {
   ...initialSession,
@@ -120,5 +128,37 @@ describe('resultSeries', () => {
   it('keeps the input measure on x for a force-controlled run', () => {
     expect(resultColumns(forceRun)).toEqual({ input: [[1, 1.2]], output: [[0, 5]] })
     expect(resultSeries(forceRun)[0]).toMatchObject({ x: [1, 1.2], y: [0, 5] })
+  })
+})
+
+describe('resultsToCsv', () => {
+  it('writes the input and output measures with their units', () => {
+    const csv = resultsToCsv(uniaxialRun, runMeasures(uniaxialRun, catalog))
+    expect(csv).toBe('Stretch,Cauchy stress (kPa)\n1,0\n1.1,2.5\n')
+  })
+
+  it('writes a column per axis for a biaxial run', () => {
+    const csv = resultsToCsv(biaxialRun, runMeasures(biaxialRun, catalog))
+    expect(csv.split('\n')).toEqual([
+      'Stretch x-axis,Stretch y-axis,Cauchy stress x-axis (kPa),Cauchy stress y-axis (kPa)',
+      '1,1,0,0',
+      '1.1,1.2,3,4',
+      '',
+    ])
+  })
+
+  it('keeps the input measure first for a force-controlled run', () => {
+    const csv = resultsToCsv(forceRun, runMeasures(forceRun, catalog))
+    expect(csv).toBe('Stretch,Cauchy stress (kPa)\n1,0\n1.2,5\n')
+  })
+
+  it('quotes headers that contain commas', () => {
+    const run = {
+      ...uniaxialRun,
+      config: { ...uniaxial, units: { ...uniaxial.units, stress: 'N,m' } },
+    }
+    expect(resultsToCsv(run, runMeasures(run, catalog)).split('\n')[0]).toBe(
+      'Stretch,"Cauchy stress (N,m)"',
+    )
   })
 })
