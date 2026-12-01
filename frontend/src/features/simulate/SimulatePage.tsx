@@ -1,24 +1,45 @@
 import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { IconPlayerPlay } from '@tabler/icons-react'
+import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useCatalog } from '../../api/queries'
+import { Plot } from '../../components/Plot/Plot'
+import { axisLabel } from '../../components/Plot/axisLabel'
 import { SectionPlaceholder } from '../../components/SectionPlaceholder/SectionPlaceholder'
 import { selectSessionConfig, useSessionStore } from '../../state/sessionStore'
 import { type SimulationRun, useSimulationStore } from '../../state/simulationStore'
-import { runProblem } from './results'
+import { isStale, resultSeries, runMeasures, runProblem } from './results'
 import { useRunSimulation } from './useRunSimulation'
 
 function Results({ run }: { run: SimulationRun }) {
   const { data: catalog } = useCatalog()
-  const { experiment, protocol } = run.config
+  const current = useSessionStore(useShallow(selectSessionConfig))
+  const series = useMemo(() => resultSeries(run), [run])
+
+  // Label with the run's own experiment and units, not the current ones, which may have changed.
+  const { experiment, protocol, units } = run.config
+  const measures = runMeasures(run, catalog)
   const experimentName =
     catalog?.experiments.find((e) => e.type === experiment.type)?.name ?? experiment.type
 
   return (
-    <Text size="xs" c="dimmed">
-      {experimentName}, {protocol.control}-controlled, {run.response.input.length} points.
-    </Text>
+    <Stack gap="sm">
+      {isStale(run, current) && (
+        <Alert color="yellow">
+          The settings have changed since this run. Run the simulation again to update the results.
+        </Alert>
+      )}
+      <Plot
+        series={series}
+        xLabel={axisLabel(measures.input, units)}
+        yLabel={axisLabel(measures.output, units)}
+        filename="pymecht-simulation"
+      />
+      <Text size="xs" c="dimmed">
+        {experimentName}, {protocol.control}-controlled, {run.response.input.length} points.
+      </Text>
+    </Stack>
   )
 }
 
