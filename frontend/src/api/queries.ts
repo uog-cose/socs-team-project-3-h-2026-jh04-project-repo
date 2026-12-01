@@ -47,7 +47,23 @@ export function useBuildParameters() {
 
 export function useSimulate() {
   return useMutation({
-    mutationFn: async (body: SimulateRequest) => unwrapWithLogging(await api.POST('/simulate', { body })),
+    mutationFn: async (body: SimulateRequest) => { 
+      const result = unwrapWithLogging(
+        await api.POST('/simulate', { body }),
+      )
+
+      const append = useLogStore.getState().append
+      result.log.forEach((message) => {
+        append('info', message)
+      })
+
+      result.warnings.forEach((message) => {
+        append('warning', message)
+      })
+
+      return result
+
+    },
   })
 }
 
