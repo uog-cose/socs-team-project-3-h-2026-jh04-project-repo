@@ -1,6 +1,5 @@
 import { Divider, Stack, Title } from '@mantine/core'
 
-import { SectionPlaceholder } from '../../components/SectionPlaceholder/SectionPlaceholder'
 import { ProtocolCsv } from './ProtocolCsv'
 import { ProtocolEditor } from './ProtocolEditor'
 import { ProtocolPreview } from './ProtocolPreview'
