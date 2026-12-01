@@ -1,9 +1,5 @@
 import type { SessionConfig, SimulateResponse } from '../api/types'
-
-function linspace(start: number, end: number, points: number): number[] {
-  if (points < 2) return [start]
-  return Array.from({ length: points }, (_, i) => start + ((end - start) * i) / (points - 1))
-}
+import { generatePoints } from '../features/protocol/generate'
 
 /**
  * Mock of POST /simulate. The curves only look plausible (stiffening, biaxial
@@ -19,12 +15,7 @@ export function simulate(config: SessionConfig): SimulateResponse {
     ? 4
     : 0
 
-  const ranges = protocol.axes.map((a) => linspace(a.start, a.end, a.points))
-  const input =
-    protocol.values ??
-    Array.from({ length: Math.min(...ranges.map((r) => r.length)) }, (_, i) =>
-      ranges.map((r) => r[i]),
-    )
+  const input = generatePoints(protocol).rows
   const n = input.length
 
   const toStretch = (x: number) =>
