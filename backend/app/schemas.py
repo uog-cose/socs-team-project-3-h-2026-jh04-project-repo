@@ -64,6 +64,9 @@ class Protocol(CamelModel):
     control: Literal["displacement", "force"]
     axes: list[ProtocolAxis] = Field(min_length=1, max_length=2)
     initial_guess: list[float] | None = None
+    # Explicit input points, e.g. imported from a CSV, one row per point and one value per axis.
+    # When given, these are used instead of the axis ranges.
+    values: list[list[float]] | None = Field(None, min_length=2, max_length=MAX_POINTS)
 
 
 class UnitLabels(CamelModel):
@@ -95,7 +98,7 @@ class SessionConfig(CamelModel):
 
     @model_validator(mode="after")
     def protocol_matches_experiment(self) -> "SessionConfig":
-        """Checks there is one protocol range, and one initial guess value, per loading axis."""
+        """Checks there is one protocol range, initial guess value and imported value per loading axis."""
         axes = EXPERIMENT_AXES[self.experiment.type]
         given = len(self.protocol.axes)
         if given != axes:
@@ -103,6 +106,14 @@ class SessionConfig(CamelModel):
         guess = self.protocol.initial_guess
         if guess is not None and len(guess) != axes:
             raise ValueError(f"The initial guess needs {axes} value(s), one per axis, but {len(guess)} were given")
+        values = self.protocol.values
+        if values is not None:
+            bad = next((i for i, row in enumerate(values) if len(row) != axes), None)
+            if bad is not None:
+                given = len(values[bad])
+                raise ValueError(
+                    f"Each protocol point needs {axes} value(s), one per axis, but point {bad + 1} has {given}"
+                )
         return self
 
 

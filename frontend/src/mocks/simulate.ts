@@ -20,8 +20,12 @@ export function simulate(config: SessionConfig): SimulateResponse {
     : 0
 
   const ranges = protocol.axes.map((a) => linspace(a.start, a.end, a.points))
-  const n = Math.min(...ranges.map((r) => r.length))
-  const input = Array.from({ length: n }, (_, i) => ranges.map((r) => r[i]))
+  const input =
+    protocol.values ??
+    Array.from({ length: Math.min(...ranges.map((r) => r.length)) }, (_, i) =>
+      ranges.map((r) => r[i]),
+    )
+  const n = input.length
 
   const toStretch = (x: number) =>
     experiment.inputMeasure === 'strain' || experiment.inputMeasure.startsWith('delta') ? 1 + x : x

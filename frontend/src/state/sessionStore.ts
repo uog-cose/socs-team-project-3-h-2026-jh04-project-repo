@@ -23,11 +23,23 @@ export interface SessionActions {
   updateParameter: (key: string, patch: Partial<Omit<ParameterRow, 'key'>>) => void
   setProtocol: (patch: Partial<Protocol>) => void
   updateProtocolAxis: (index: number, patch: Partial<ProtocolAxis>) => void
+  /** Uses explicit protocol points, e.g. from a CSV, instead of the axis ranges. */
+  importProtocol: (values: number[][], source: ProtocolSource) => void
+  /** Goes back to the axis ranges. */
+  clearImportedProtocol: () => void
   setUnits: (patch: Partial<UnitLabels>) => void
   reset: () => void
 }
 
-export type SessionState = SessionConfig & SessionActions
+/** Where imported protocol points came from. Shown in the UI only, not sent to the API. */
+export interface ProtocolSource {
+  fileName: string
+  columns: string[]
+}
+
+export type SessionState = SessionConfig & {
+  protocolSource: ProtocolSource | null
+} & SessionActions
 
 const defaultAxis: ProtocolAxis = { start: 1, end: 1.3, points: 20 }
 
@@ -35,7 +47,7 @@ export const initialSession: SessionConfig = {
   material: { components: [] },
   experiment: { type: 'uniaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' },
   parameters: [],
-  protocol: { control: 'displacement', axes: [defaultAxis], initialGuess: null },
+  protocol: { control: 'displacement', axes: [defaultAxis], initialGuess: null, values: null },
   units: { length: 'mm', force: 'N', stress: 'kPa' },
 }
 
@@ -50,6 +62,7 @@ function resizeAxes(axes: ProtocolAxis[], count: number): ProtocolAxis[] {
 
 export const useSessionStore = create<SessionState>()((set) => ({
   ...initialSession,
+  protocolSource: null,
 
   addComponent: (type) => {
     const id = createId()
@@ -99,7 +112,10 @@ export const useSessionStore = create<SessionState>()((set) => ({
         ...s.protocol,
         axes: resizeAxes(s.protocol.axes, experiment.type === 'biaxial' ? 2 : 1),
         initialGuess: null,
+        // Imported points belong to the old experiment's axes and measures.
+        values: null,
       },
+      protocolSource: null,
     })),
 
   setMeasures: (measures) => set((s) => ({ experiment: { ...s.experiment, ...measures } })),
@@ -121,9 +137,15 @@ export const useSessionStore = create<SessionState>()((set) => ({
       },
     })),
 
+  importProtocol: (values, source) =>
+    set((s) => ({ protocol: { ...s.protocol, values }, protocolSource: source })),
+
+  clearImportedProtocol: () =>
+    set((s) => ({ protocol: { ...s.protocol, values: null }, protocolSource: null })),
+
   setUnits: (patch) => set((s) => ({ units: { ...s.units, ...patch } })),
 
-  reset: () => set(initialSession),
+  reset: () => set({ ...initialSession, protocolSource: null }),
 }))
 
 /** The plain session config, without the store's actions, e.g. for POST /simulate. */

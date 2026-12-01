@@ -205,6 +205,8 @@ export interface components {
             axes: components["schemas"]["ProtocolAxis"][];
             /** @description Initial guess for force-controlled runs, one per axis. */
             initialGuess?: number[] | null;
+            /** @description Explicit input points, e.g. imported from a CSV, one row per point and one value per axis. When given, these are used instead of the axis ranges. */
+            values?: number[][] | null;
         };
         ProtocolAxis: {
             start: number;
