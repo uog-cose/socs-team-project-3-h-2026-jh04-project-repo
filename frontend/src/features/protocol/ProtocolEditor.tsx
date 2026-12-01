@@ -9,7 +9,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { Protocol, ProtocolAxis } from '../../api/types'
 import { useSessionStore } from '../../state/sessionStore'
@@ -133,6 +133,10 @@ export function ProtocolEditor() {
 
   // Start on when both axes already match, e.g. the defaults.
   const [equibiaxial, setEquibiaxial] = useState(() => isEquibiaxial(protocol.axes))
+  useEffect(() => {
+  setEquibiaxial(isEquibiaxial(protocol.axes))
+  }, [protocol.axes])
+  
   const linked = axes === 2 && equibiaxial
   const imported = protocol.values != null
 

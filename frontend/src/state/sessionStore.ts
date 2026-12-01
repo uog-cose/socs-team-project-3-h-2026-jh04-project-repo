@@ -87,11 +87,12 @@ export const initialSession: SessionConfig = {
 let nextId = 0
 const createId = () => `c${Date.now().toString(36)}${(nextId++).toString(36)}`
 
-/** Biaxial runs need one protocol range per axis; everything else needs one. */
+/** Biaxial runs need one protocol range per axis; everything else needs one. 
 function resizeAxes(axes: ProtocolAxis[], count: number): ProtocolAxis[] {
   if (axes.length === count) return axes
   return Array.from({ length: count }, (_, i) => axes[i] ?? axes[0] ?? defaultAxis)
 }
+*/
 
 export const useSessionStore = create<SessionState>()((set) => ({
   ...initialSession,

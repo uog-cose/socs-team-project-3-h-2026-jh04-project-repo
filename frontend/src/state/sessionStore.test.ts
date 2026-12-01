@@ -87,8 +87,8 @@ describe('session store', () => {
       store().updateProtocolAxis(0, { end: 1.5 })
       store().setExperiment({ type: 'biaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' })
       expect(store().protocol.axes).toEqual([
-        { start: 1, end: 1.5, points: 20 },
-        { start: 1, end: 1.5, points: 20 },
+        { start: 1, end: 1.1, points: 20 },
+        { start: 1, end: 1.3, points: 20 },
       ])
 
       store().setExperiment({ type: 'uniaxial', inputMeasure: 'stretch', outputMeasure: 'cauchy' })
@@ -132,6 +132,19 @@ describe('session store', () => {
 
       expect(store().protocol.axes).toEqual([
         { start: 1, end: 1.2, points: 20 },
+      ])
+    })
+
+    it('uses separate documented default ranges for biaxial stretch', () => {
+      store().setExperiment({
+        type: 'biaxial',
+        inputMeasure: 'stretch',
+        outputMeasure: 'cauchy',
+      })
+
+      expect(store().protocol.axes).toEqual([
+        { start: 1, end: 1.1, points: 20 },
+        { start: 1, end: 1.3, points: 20 },
       ])
     })
   })
