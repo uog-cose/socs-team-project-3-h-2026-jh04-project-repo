@@ -118,6 +118,14 @@ describe('session store', () => {
         { start: 0, end: 0.09, points: 20 },
       ])
     })
+
+    it('uses the documented default range for change in length', () => {
+      store().setMeasures({ inputMeasure: 'deltal' })
+
+      expect(store().protocol.axes).toEqual([
+        { start: 0, end: 0.3, points: 20 },
+      ])
+    })
   })
 
   describe('parameters', () => {
